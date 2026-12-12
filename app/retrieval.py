@@ -1,5 +1,7 @@
 import os
 import numpy as np
+import hashlib
+from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -9,6 +11,7 @@ from app.ingest import Chunk, load_chunks
 load_dotenv()
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 EMBED_MODEL = os.environ["EMBEDDING_MODEL"]
+CACHE_FILE = Path(".cache/embeddings.npz")
 
 
 def embed(texts: list[str], task_type: str) -> np.ndarray:
@@ -26,17 +29,24 @@ def embed(texts: list[str], task_type: str) -> np.ndarray:
 class Retriever:
     def __init__(self, chunks: list[Chunk]):
         self.chunks = chunks
+        texts = [f"{c.doc_title} - {c.heading}\n{c.text}" for c in chunks]
+        # a fingerprint of everything that affects the vectors
+        fingerprint = hashlib.sha256((EMBED_MODEL + "\n".join(texts)).encode("utf-8")).hexdigest()
 
-        self.vectors = embed(
-            [f"{c.doc_title} - {c.heading}\n{c.text}" for c in chunks],
-            "RETRIEVAL_DOCUMENT",
-        )
-        
+        if CACHE_FILE.exists():
+            data = np.load(CACHE_FILE, allow_pickle=False)
+            if str(data["fingerprint"]) == fingerprint:
+                self.vectors = data["vectors"]
+                return
+       
+        self.vectors = embed(texts, "RETRIEVAL_DOCUMENT")
+        CACHE_FILE.parent.mkdir(exist_ok=True)
+        np.savez(CACHE_FILE, vectors=self.vectors, fingerprint=fingerprint)
+
     def search(self, query: str, k: int = 5):
         q = embed([query], "RETRIEVAL_QUERY")[0]
         scores = self.vectors @ q
         best = np.argsort(scores)[::-1][:k]  # the k highest scores, best first
-        # TODO 8: return a list of (self.chunks[i], float(scores[i])) for i in best
         return [(self.chunks[i], float(scores[i])) for i in best]
 
 
