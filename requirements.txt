@@ -1,8 +1,7 @@
-fastapi
-uvicorn
-google-genai
-numpy
-rank-bm25
-python-dotenv
-pytest
-httpx
+fastapi==0.168.0
+uvicorn==0.56.0
+google-genai==3.9.0
+httpx==0.29.0
+numpy==2.5.5
+pydantic==2.14.4
+python-dotenv==1.2.4
