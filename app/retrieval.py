@@ -9,7 +9,13 @@ from google.genai import types
 from app.ingest import Chunk, load_chunks
 
 load_dotenv()
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+client = genai.Client(
+    api_key=os.environ["GEMINI_API_KEY"],
+    http_options=types.HttpOptions(
+        timeout=12000,                                   # 12 seconds, in milliseconds
+        retry_options=types.HttpRetryOptions(attempts=2),  # try at most twice
+    ),
+)
 EMBED_MODEL = os.environ["EMBEDDING_MODEL"]
 CACHE_FILE = Path(".cache/embeddings.npz")
 

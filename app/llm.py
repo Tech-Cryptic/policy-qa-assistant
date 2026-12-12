@@ -8,7 +8,13 @@ from app.ingest import Chunk, load_chunks
 from app.retrieval import Retriever
 
 load_dotenv()
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+client = genai.Client(
+    api_key=os.environ["GEMINI_API_KEY"],
+    http_options=types.HttpOptions(
+        timeout=12000,                                   # 12 seconds, in milliseconds
+        retry_options=types.HttpRetryOptions(attempts=2),  # try at most twice
+    ),
+)
 MODEL = os.environ["GEMINI_MODEL"]
 
 
@@ -34,6 +40,7 @@ Rules:
 6. Every fact in your answer must be backed by evidence. For each piece of evidence give the chunk_id exactly as written in the square brackets (for example 04_business_travel_policy#4) and a quote copied word for word from that excerpt. Never paraphrase or alter a quote. Keep each quote to one sentence or one bullet.
 7. If you use more than one document, include evidence from each one.
 8. Write the answer in short, plain language for an employee.
+9. Apply the policy to the facts given in the question. If the employee mentions an amount, a number of days or a date, compare it with the relevant limit and state the result clearly. If they ask how much they owe or receive, state the final figure (for example "NGN 150,000"), not only the rule.
 """
 
 
